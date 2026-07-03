@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Carousel Gallery</title>
+<style>
+    /* Base Container Settings */
+    body {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        background-color: transparent; 
+        font-family: sans-serif;
+    }
+
+    .gallery-wrapper {
+        position: relative;
+        width: 100%;
+        max-width: 1366px; /* Matches your section width */
+        height: 600px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    /* Carousel Track */
+    .carousel {
+        position: relative;
+        width: 100%;
+        height: 450px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        perspective: 1000px;
+    }
+
+    /* Individual Image Cards (4:5 Ratio) */
+    .card {
+        position: absolute;
+        width: 280px;  /* 4 parts width */
+        height: 350px; /* 5 parts height */
+        border-radius: 16px;
+        background-size: cover;
+        background-position: center;
+        transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.5s ease, z-index 0.5s;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        opacity: 0;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    /* Positional Classes */
+    .card.active {
+        transform: translateX(0) scale(1.15);
+        z-index: 3;
+        opacity: 1;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        pointer-events: auto;
+    }
+
+    .card.prev {
+        transform: translateX(-65%) scale(0.9);
+        z-index: 2;
+        opacity: 0.85;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+
+    .card.next {
+        transform: translateX(65%) scale(0.9);
+        z-index: 2;
+        opacity: 0.85;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+
+    .card.prev-far {
+        transform: translateX(-120%) scale(0.75);
+        z-index: 1;
+        opacity: 0.4;
+    }
+
+    .card.next-far {
+        transform: translateX(120%) scale(0.75);
+        z-index: 1;
+        opacity: 0.4;
+    }
+
+    /* Next / Previous Buttons */
+    .controls {
+        margin-top: 40px;
+        display: flex;
+        gap: 16px;
+    }
+
+    .btn {
+        background-color: transparent;
+        border: 1.5px solid #1a1a1a;
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: #1a1a1a;
+    }
+
+    .btn:hover {
+        background-color: #1a1a1a;
+        color: #fff;
+    }
+
+    .btn svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+    }
+</style>
+</head>
+<body>
+
+<div class="gallery-wrapper">
+    <div class="carousel" id="carousel">
+        </div>
+
+    <div class="controls">
+        <button class="btn" id="prevBtn" aria-label="Previous">
+            <svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>
+        </button>
+        <button class="btn" id="nextBtn" aria-label="Next">
+            <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+        </button>
+    </div>
+</div>
+
+<script>
+    // User-provided image sources
+    const images = [
+        "https://i.imgur.com/TCWKdSP.jpeg",
+        "https://i.imgur.com/jUvs5KI.jpeg",
+        "https://i.imgur.com/nBEy4lL.jpeg",
+        "https://i.imgur.com/KuGQqNv.jpeg",
+        "https://i.imgur.com/ty8OE9h.jpeg",
+        "https://i.imgur.com/ZyoPalb.jpeg",
+        "https://i.imgur.com/M369MlJ.jpeg",
+        "https://i.imgur.com/Tv2jcOT.jpeg",
+        "https://i.imgur.com/38vagB0.jpeg",
+        "https://i.imgur.com/xuRBT7U.jpeg",
+        "https://i.imgur.com/FyQqPol.jpeg",
+        "https://i.imgur.com/TmI5W7G.jpeg",
+        "https://i.imgur.com/pWgHZop.jpeg",
+        "https://i.imgur.com/142QUTT.jpeg"
+    ];
+
+    const carousel = document.getElementById('carousel');
+    let currentIndex = 0;
+
+    // Load images into the DOM
+    images.forEach((src, index) => {
+        const card = document.createElement('div');
+        card.classList.add('card');
+        card.style.backgroundImage = `url(${src})`;
+        card.dataset.index = index;
+
+        // Make side cards clickable for easy navigation
+        card.addEventListener('click', () => {
+            if (card.classList.contains('prev')) movePrev();
+            if (card.classList.contains('next')) moveNext();
+        });
+
+        carousel.appendChild(card);
+    });
+
+    const cards = document.querySelectorAll('.card');
+
+    // Handle class assignment for 3D effect
+    function updateCarousel() {
+        const total = cards.length;
+        
+        cards.forEach((card, index) => {
+            card.className = 'card'; // Reset all classes
+
+            if (index === currentIndex) {
+                card.classList.add('active'); // Center Image
+            } else if (index === (currentIndex - 1 + total) % total) {
+                card.classList.add('prev'); // Immediate Left
+            } else if (index === (currentIndex + 1) % total) {
+                card.classList.add('next'); // Immediate Right
+            } else if (index === (currentIndex - 2 + total) % total) {
+                card.classList.add('prev-far'); // Far Left (Background)
+            } else if (index === (currentIndex + 2) % total) {
+                card.classList.add('next-far'); // Far Right (Background)
+            }
+        });
+    }
+
+    function moveNext() {
+        currentIndex = (currentIndex + 1) % cards.length;
+        updateCarousel();
+    }
+
+    function movePrev() {
+        currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+        updateCarousel();
+    }
+
+    // Attach Event Listeners
+    document.getElementById('nextBtn').addEventListener('click', moveNext);
+    document.getElementById('prevBtn').addEventListener('click', movePrev);
+
+    // Initial render
+    updateCarousel();
+</script>
+</body>
+</html>
